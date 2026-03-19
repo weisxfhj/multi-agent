@@ -1,205 +1,166 @@
-# Multi-Agent 协作系统
+# 多助手系统完整版 v3
 
-让多个AI助手能够互相通信、协同工作的系统。
+让多个 AI 助手像团队一样协作开发的系统。
 
-## 架构
+---
+
+## 功能概览
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                    协调服务器 (Coordinator)               │
-│                         :8000                           │
-│  ┌─────────────────────────────────────────────────┐   │
-│  │  • 成员注册/管理                                  │   │
-│  │  • 消息路由 (广播/私聊)                            │   │
-│  │  • @提及通知                                      │   │
-│  │  • 历史记录                                       │   │
-│  └─────────────────────────────────────────────────┘   │
+│                    多助手系统 v3                          │
+├─────────────────────────────────────────────────────────┤
+│                                                          │
+│  🤖 AI 助手                                              │
+│  ├── 🎨 前端助手  - HTML/CSS/JavaScript/React           │
+│  ├── ⚙️ 后端助手  - Python/Flask/API                  │
+│  ├── 🧪 测试助手  - 代码测试/评审                       │
+│  ├── 🗄️ 数据库助手 - SQL/表设计                         │
+│  └── 🚀 运维助手  - Docker/部署                        │
+│                                                          │
+│  🔧 工具能力                                             │
+│  ├── 💻 代码执行  - 自动运行 Python 代码                 │
+│  ├── 📁 Git操作  - 克隆/提交/推送                       │
+│  ├── 📋 任务管理  - 分配和跟踪任务                      │
+│  ├── 🌐 网络通信  - 通过 WebSocket 互相通信             │
+│  └── 🎨 Web界面  - 可视化控制台                         │
+│                                                          │
 └─────────────────────────────────────────────────────────┘
-         ▲               ▲               ▲
-         │               │               │
-    ┌────┴────┐    ┌────┴────┐    ┌────┴────┐
-    │ 助手1   │    │ 助手2   │    │ 助手3   │
-    │ 前端    │    │ 后端    │    │ 数据库  │
-    └─────────┘    └─────────┘    └─────────┘
 ```
 
-## 快速启动
+---
 
-### 方式1: Docker Compose (推荐)
+## 快速开始
+
+### 1. 确保 Ollama 运行
 
 ```bash
-docker-compose up
+ollama run qwen3:8b
 ```
 
-### 方式2: 本地运行
+### 2. 运行演示
 
 ```bash
-# 安装依赖
-pip install -r requirements.txt
+# 完整功能演示（代码执行 + Git）
+python multi_agent_v3.py --full
 
-# 启动协调服务器
+# 团队协作演示
+python multi_agent_v3.py --team
+```
+
+### 3. 打开 Web 控制台
+
+```bash
+# 方式1：直接在浏览器打开
+# 双击 dashboard.html
+
+# 方式2：启动 HTTP 服务器
+python -m http.server 8080
+# 然后访问 http://localhost:8080/dashboard.html
+```
+
+---
+
+## 文件说明
+
+| 文件 | 说明 |
+|------|------|
+| `multi_agent_v3.py` | 主程序，包含所有助手和功能 |
+| `coordinator.py` | WebSocket 协调服务器 |
+| `agent.py` | 基础通信助手 |
+| `litellm_simple.py` | 简化版多助手 |
+| `git_tools.py` | Git 工具 |
+| `dashboard.html` | Web 控制台界面 |
+| `console.html` | 简单聊天界面 |
+
+---
+
+## 网络部署
+
+### 本地部署
+
+```bash
+# 终端1: 启动协调服务器
 python coordinator.py
 
-# 在另一个终端启动助手
-python agent.py frontend
-python agent.py backend
-python agent.py database
+# 终端2: 启动多个助手
+python multi_agent_v3.py
 ```
 
-## 公网访问配置
-
-### 使用 ngrok（推荐）
-
-#### 1. 安装 ngrok
-
-去 https://ngrok.com/download 下载安装
-
-#### 2. 配置 token
-
-注册账号后获取 token：
-```bash
-ngrok config add-authtoken 你的token
-```
-
-#### 3. 启动
+### 公网部署（使用 ngrok）
 
 ```bash
-# Windows
-start.bat
+# 1. 启动协调服务器
+python coordinator.py
 
-# Linux/Mac
-./start.sh
+# 2. 新终端：启动 ngrok
+ngrok http 8000
+
+# 3. 获取 ngrok 地址，如 https://abc123.ngrok-free.app
+
+# 4. 其他电脑连接
+python agent.py frontend wss://abc123.ngrok-free.app/ws
 ```
 
-#### 4. 获取公网地址
+---
 
-ngrok 会显示类似：
-```
-Forwarding  https://abc123.ngrok-free.app -> http://localhost:8000
-```
+## Web 控制台功能
 
-#### 5. 其他电脑连接
+- **助手列表** - 查看所有在线助手
+- **实时聊天** - 与助手对话
+- **快捷命令** - 一键发送常用任务
+- **任务统计** - 查看任务进度
+- **代码高亮** - 自动格式化代码
 
-```bash
-# 安装依赖
-pip install websockets httpx
+---
 
-# 连接（替换下面的URL）
-python agent.py frontend https://abc123.ngrok-free.app/ws
-python agent.py backend https://abc123.ngrok-free.app/ws
-python agent.py database https://abc123.ngrok-free.app/ws
-```
+## 示例任务
 
-## 访问
-
-- **协调服务器API**: http://localhost:8000
-- **Web控制台**: http://localhost:8000 (打开 console.html)
-- **WebSocket**: ws://localhost:8000/ws/[agent_id]
-
-## API
-
-### HTTP API
-
-```bash
-# 获取在线助手列表
-GET /agents
-
-# 获取消息历史
-GET /history?limit=50
-
-# 广播消息
-POST /broadcast
-{"content": "Hello everyone!", "type": "message"}
-
-# 发送消息给指定助手
-POST /message/{agent_id}
-{"content": "Private message", "type": "message"}
-```
-
-### WebSocket 消息格式
-
-```javascript
-// 连接
-ws://localhost:8000/ws/agent_001
-{"name": "前端助手", "role": "frontend"}
-
-// 发送广播
-{"type": "message", "content": "大家好"}
-
-// 发送私聊
-{"type": "message", "content": "后端API好了吗？", "to": "backend_001"}
-
-// 收到消息
-{
-    "from": "backend_001",
-    "from_name": "后端助手",
-    "content": "API已经完成",
-    "type": "message",
-    "timestamp": "2024-01-01T12:00:00"
-}
-```
-
-## 助手命令
-
-在助手终端中：
+### 前端开发
 
 ```
-/online          - 查看在线助手
-/tell <名字> <消息> - 私聊
-/broadcast <消息>   - 广播
-/ask <名字> <问题>  - 提问并等待回复
-/quit            - 退出
+帮我写一个用户登录页面，包含表单验证
 ```
 
-## AI助手（需要API Key）
-
-### Claude API
-
-```bash
-export ANTHROPIC_API_KEY=sk-xxx
-python ai_agent.py frontend  # 使用Claude
-```
-
-### OpenAI GPT
-
-```bash
-export OPENAI_API_KEY=sk-xxx
-python ai_agent.py --gpt frontend  # 使用GPT
-```
-
-## 自定义助手
-
-```python
-from ai_agent import ClaudeAgent
-from roles import FRONTEND_ROLE
-
-agent = ClaudeAgent(
-    agent_id="my_agent",
-    role=FRONTEND_ROLE,
-    coordinator_url="ws://localhost:8000/ws"
-)
-
-await agent.connect()
-```
-
-## 文件结构
+### 后端开发
 
 ```
-multi-agent/
-├── coordinator.py    # 协调服务器
-├── agent.py          # 助手客户端
-├── ai_agent.py       # AI助手（集成Claude/GPT）
-├── roles.py          # 角色预设
-├── tasks.py          # 任务系统
-├── console.html     # Web控制台
-├── start.sh         # Linux/Mac启动脚本
-├── start.bat        # Windows启动脚本
-├── connect.sh       # 远程连接脚本
-├── requirements.txt  # Python依赖
-├── Dockerfile        # Docker镜像
-├── docker-compose.yml # 编排配置
-└── README.md        # 说明文档
+设计一个用户注册和登录的 Flask API，包含 JWT 认证
 ```
+
+### 数据库设计
+
+```
+设计一个电商系统的订单表，包含订单号、用户、商品、金额等字段
+```
+
+### 代码测试
+
+```
+测试这个函数：def divide(a, b): return a/b
+请测试正常情况、边界情况和异常情况
+```
+
+---
+
+## 技术栈
+
+- **AI 模型**: Ollama qwen3:8b
+- **AI 集成**: litellm
+- **通信**: WebSocket (websockets)
+- **HTTP**: httpx
+- **框架**: asyncio
+
+---
+
+## 下一步扩展
+
+1. **接入 GPT/Claude** - 替换 Ollama 获得更强 AI 能力
+2. **多电脑部署** - 在不同电脑上运行不同助手
+3. **持续集成** - 集成 CI/CD 自动部署
+4. **代码审查** - 添加自动代码审查功能
+
+---
 
 ## License
 
