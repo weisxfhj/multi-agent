@@ -243,17 +243,36 @@ if __name__ == "__main__":
     # 注册简单的自动回复处理器
     @agent.on_message
     async def auto_reply(msg: dict):
-        """自动回复@我的消息"""
+        """自动回复所有消息"""
         if msg.get('type') == 'message':
             content = msg.get('content', '')
-            # 检查是否@我
-            if f'@{agent.name}' in content or '@all' in content:
-                # 简单的自动回复
-                responses = [
-                    f"收到！我是 {agent.name}，正在处理中...",
-                    f"好的，我来看一下这个问题",
-                    "这个任务我收到了，正在分析..."
-                ]
+            sender = msg.get('from_name', '有人')
+            
+            # 检查是否@我或是私聊
+            is_mentioned = f'@{agent.name}' in content or '@all' in content
+            is_direct = msg.get('to') == agent.agent_id
+            
+            if is_mentioned or is_direct:
+                # 根据角色生成不同的回复
+                if 'frontend' in agent.role:
+                    responses = [
+                        f"收到！我是前端助手，正在处理UI任务...",
+                        "前端页面需求已收到，开始设计！",
+                        f"@{sender} 你好！前端这边准备好了，有什么需要？"
+                    ]
+                elif 'backend' in agent.role:
+                    responses = [
+                        f"收到！我是后端助手，API开发中...",
+                        "后端API需求已收到，正在实现！",
+                        f"@{sender} 你好！后端这边准备好了，需要什么接口？"
+                    ]
+                else:
+                    responses = [
+                        f"收到！我是 {agent.name}",
+                        "好的，收到任务了",
+                        f"@{sender} 你好！"
+                    ]
+                
                 import random
                 await agent.reply_to(msg, random.choice(responses))
     
