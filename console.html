@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent 控制台</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e; color: #eee; height: 100vh;
+        }
+        .container { display: flex; height: 100vh; }
+        
+        /* 侧边栏 */
+        .sidebar {
+            width: 250px;
+            background: #16213e;
+            padding: 20px;
+            border-right: 1px solid #333;
+        }
+        .sidebar h2 { font-size: 18px; margin-bottom: 20px; color: #00d9ff; }
+        .agent-list { list-style: none; }
+        .agent-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background: #1f4068;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .agent-item.online { border-left: 3px solid #00ff88; }
+        .agent-item.offline { opacity: 0.5; border-left: 3px solid #666; }
+        .status-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: #666;
+        }
+        .status-dot.online { background: #00ff88; }
+        
+        /* 主聊天区 */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            padding: 15px 20px;
+            background: #16213e;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 16px; color: #00d9ff; }
+        .header button {
+            padding: 8px 16px;
+            background: #00d9ff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+        .header button:hover { background: #00b8d9; }
+        
+        /* 消息列表 */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 15px;
+            background: #1f4068;
+            border-radius: 10px;
+            max-width: 80%;
+        }
+        .message.system { background: #2a2a4a; text-align: center; font-size: 13px; }
+        .message.direct { background: #1a4a3a; border-left: 3px solid #00ff88; }
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .message-sender { color: #00d9ff; font-weight: bold; }
+        .message-time { color: #888; }
+        .message-content { line-height: 1.5; }
+        .message.mentioned .message-content { color: #ffdd00; }
+        
+        /* 输入区 */
+        .input-area {
+            padding: 15px 20px;
+            background: #16213e;
+            border-top: 1px solid #333;
+        }
+        .input-row { display: flex; gap: 10px; }
+        .input-row select {
+            width: 120px;
+            padding: 10px;
+            background: #1f4068;
+            border: 1px solid #333;
+            border-radius: 5px;
+            color: #fff;
+        }
+        .input-row input {
+            flex: 1;
+            padding: 10px 15px;
+            background: #1f4068;
+            border: 1px solid #333;
+            border-radius: 5px;
+            color: #fff;
+            font-size: 14px;
+        }
+        .input-row input:focus { outline: none; border-color: #00d9ff; }
+        .input-row button {
+            padding: 10px 20px;
+            background: #00d9ff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+        .input-row button:hover { background: #00b8d9; }
+        
+        /* 快捷命令 */
+        .quick-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+        }
+        .quick-actions button {
+            padding: 5px 12px;
+            background: #2a2a4a;
+            border: 1px solid #444;
+            border-radius: 5px;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .quick-actions button:hover { background: #3a3a5a; color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <h2>🧠 助手列表</h2>
+            <ul class="agent-list" id="agentList">
+                <li class="agent-item offline">
+                    <span class="status-dot"></span>
+                    <span>加载中...</span>
+                </li>
+            </ul>
+            
+            <div style="margin-top: 30px;">
+                <h2 style="font-size: 14px; color: #888;">API</h2>
+                <div style="font-size: 12px; color: #666; margin-top: 10px;">
+                    <p>WebSocket: ws://localhost:8000/ws/[id]</p>
+                    <p>HTTP: http://localhost:8000</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 主聊天区 -->
+        <div class="main">
+            <div class="header">
+                <h1>Multi-Agent 通信中枢</h1>
+                <button onclick="refreshAgents()">🔄 刷新</button>
+            </div>
+            
+            <div class="messages" id="messages">
+                <div class="message system">
+                    连接到协调服务器...
+                </div>
+            </div>
+            
+            <div class="input-area">
+                <div class="input-row">
+                    <select id="msgType">
+                        <option value="broadcast">📢 广播</option>
+                        <option value="direct">📨 私聊</option>
+                    </select>
+                    <select id="msgTo" style="display: none;">
+                        <option value="">选择助手</option>
+                    </select>
+                    <input type="text" id="msgInput" placeholder="输入消息... (@名字 来@某人)" />
+                    <button onclick="sendMessage()">发送</button>
+                </div>
+                <div class="quick-actions">
+                    <button onclick="quickMsg('@all 大家好')">@all</button>
+                    <button onclick="quickMsg('任务完成')">任务完成</button>
+                    <button onclick="quickMsg('需要帮助')">需要帮助</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let ws = null;
+        let agents = [];
+        
+        const msgType = document.getElementById('msgType');
+        const msgTo = document.getElementById('msgTo');
+        const msgInput = document.getElementById('msgInput');
+        const messagesDiv = document.getElementById('messages');
+        const agentList = document.getElementById('agentList');
+        
+        // 切换广播/私聊
+        msgType.addEventListener('change', () => {
+            msgTo.style.display = msgType.value === 'direct' ? 'block' : 'none';
+        });
+        
+        // 连接WebSocket
+        function connect() {
+            const userId = 'user_' + Math.random().toString(36).substr(2, 6);
+            ws = new WebSocket(`ws://localhost:8000/ws/${userId}`);
+            
+            ws.onopen = () => {
+                ws.send(JSON.stringify({ name: '控制台用户', role: 'operator' }));
+                addMessage('system', '控制台', '已连接到协调服务器');
+                refreshAgents();
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleMessage(data);
+            };
+            
+            ws.onclose = () => {
+                addMessage('system', '系统', '连接已断开，5秒后重连...');
+                setTimeout(connect, 5000);
+            };
+        }
+        
+        function handleMessage(data) {
+            if (data.type === 'online_agents') {
+                agents = data.agents || [];
+                renderAgents();
+            } else if (data.type === 'notification') {
+                addMessage('system', '系统', data.content);
+                refreshAgents();
+            } else if (data.type === 'message' || data.type === 'question' || data.type === 'answer') {
+                const isMentioned = data.content.includes('@all') || 
+                                   data.content.includes('user_') ||
+                                   data.type === 'direct_message';
+                addMessage(
+                    isMentioned ? 'mentioned' : 'normal',
+                    data.from_name || data.from,
+                    data.content,
+                    data.timestamp
+                );
+            } else if (data.type === 'history') {
+                (data.messages || []).forEach(msg => {
+                    addMessage('normal', msg.from_name || msg.from, msg.content, msg.timestamp);
+                });
+            }
+        }
+        
+        function addMessage(type, sender, content, time = null) {
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+            const timeStr = time ? new Date(time).toLocaleTimeString() : new Date().toLocaleTimeString();
+            div.innerHTML = `
+                <div class="message-header">
+                    <span class="message-sender">${sender}</span>
+                    <span class="message-time">${timeStr}</span>
+                </div>
+                <div class="message-content">${content}</div>
+            `;
+            messagesDiv.appendChild(div);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function renderAgents() {
+            agentList.innerHTML = agents.map(a => `
+                <li class="agent-item online">
+                    <span class="status-dot online"></span>
+                    <span>${a.name} (${a.role})</span>
+                </li>
+            `).join('');
+            
+            // 更新私聊选择框
+            msgTo.innerHTML = '<option value="">选择助手</option>' + 
+                agents.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+        }
+        
+        function refreshAgents() {
+            fetch('http://localhost:8000/agents')
+                .then(r => r.json())
+                .then(data => {
+                    agents = data.agents || [];
+                    renderAgents();
+                });
+        }
+        
+        function sendMessage() {
+            const content = msgInput.value.trim();
+            if (!content) return;
+            
+            const type = msgType.value;
+            const message = {
+                type: 'message',
+                content: content
+            };
+            
+            if (type === 'direct' && msgTo.value) {
+                message.to = msgTo.value;
+            }
+            
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify(message));
+                msgInput.value = '';
+            }
+        }
+        
+        function quickMsg(msg) {
+            msgInput.value = msg;
+            sendMessage();
+        }
+        
+        // 回车发送
+        msgInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+        
+        // 启动
+        connect();
+    </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+# Multi-Agent 协作系统
+# 
+# 启动方式: docker-compose up
+# 查看协调服务器: http://localhost:8000
+
+version: '3.8'
+
+services:
+  # 协调服务器 - 所有助手的通信中枢
+  coordinator:
+    build: .
+    container_name: agent_coordinator
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 前端助手
+  agent_frontend:
+    build: .
+    container_name: agent_frontend
+    command: python agent.py frontend ws://coordinator:8000/ws
+    depends_on:
+      - coordinator
+    environment:
+      - AGENT_ROLE=frontend
+    stdin_open: true
+    tty: true
+
+  # 后端助手
+  agent_backend:
+    build: .
+    container_name: agent_backend
+    command: python agent.py backend ws://coordinator:8000/ws
+    depends_on:
+      - coordinator
+    environment:
+      - AGENT_ROLE=backend
+    stdin_open: true
+    tty: true
+
+  # 数据库助手
+  agent_database:
+    build: .
+    container_name: agent_database
+    command: python agent.py database ws://coordinator:8000/ws
+    depends_on:
+      - coordinator
+    environment:
+      - AGENT_ROLE=database
+    stdin_open: true
+    tty: true
+
+  # 测试助手
+  agent_tester:
+    build: .
+    container_name: agent_tester
+    command: python agent.py tester ws://coordinator:8000/ws
+    depends_on:
+      - coordinator
+    environment:
+      - AGENT_ROLE=tester
+    stdin_open: true
+    tty: true
+
+  # 文档助手
+  agent_docs:
+    build: .
+    container_name: agent_docs
+    command: python agent.py docs ws://coordinator:8000/ws
+    depends_on:
+      - coordinator
+    environment:
+      - AGENT_ROLE=docs
+    stdin_open: true
+    tty: true
